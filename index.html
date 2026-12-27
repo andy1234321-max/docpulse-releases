@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocPulse · 阅审 — 本地文档对比与 AI 合同红线审校</title>
+  <meta name="description" content="一次买断、无月费、合同不传云。支持 Word / PDF / Excel 逐字红线对比、高危金额账期雷达、BYOK AI 风险审校与修订建议导出。" />
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #0B0F17;
+      --bg-elev: #0E1420;
+      --card: #111722;
+      --card-2: #161E2D;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #F2F5F9;
+      --text-sec: #94A0B5;
+      --text-muted: #64748B;
+      --blue: #3B82F6;
+      --blue-soft: rgba(59, 130, 246, 0.14);
+      --red: #EF4444;
+      --red-soft: rgba(239, 68, 68, 0.15);
+      --green: #22C55E;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      --font: "Microsoft YaHei", "PingFang SC", -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
+    }
+    [data-theme="light"] {
+      --bg: #F5F7FA;
+      --bg-elev: #FFFFFF;
+      --card: #FFFFFF;
+      --card-2: #F8FAFC;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --text: #0F172A;
+      --text-sec: #475569;
+      --text-muted: #64748B;
+      --blue: #2563EB;
+      --blue-soft: rgba(37, 99, 235, 0.1);
+      --red: #DC2626;
+      --red-soft: rgba(220, 38, 38, 0.12);
+      --green: #16A34A;
+      --green-soft: rgba(22, 163, 74, 0.12);
+      --shadow: 0 18px 42px rgba(15, 23, 42, 0.09);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; font-family: var(--font);
+      background:
+        radial-gradient(960px 500px at 82% -8%, rgba(59, 130, 246, 0.14), transparent 60%),
+        radial-gradient(740px 400px at 14% 18%, rgba(239, 68, 68, 0.07), transparent 60%),
+        var(--bg);
+      color: var(--text); line-height: 1.65;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: blur(16px); border-bottom: 1px solid var(--border);
+    }
+    .nav { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+    .nav-links { display: flex; gap: 24px; font-size: 13.5px; color: var(--text-sec); }
+    .nav-links a:hover { color: var(--text); }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 11px; border: 1px solid var(--border-strong);
+      background: var(--card); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer;
+      transition: transform 0.14s, background 0.14s; white-space: nowrap;
+    }
+    .btn:hover { background: var(--card-2); transform: translateY(-1px); }
+    .btn-primary { background: var(--blue); border-color: transparent; color: #FFFFFF; box-shadow: 0 8px 24px rgba(59, 130, 246, 0.28); }
+    .btn-primary:hover { background: #2563EB; }
+    .btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 9px; }
+
+    .hero { padding: 68px 0 52px; text-align: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 999px;
+      background: var(--blue-soft); border: 1px solid rgba(59, 130, 246, 0.3);
+      color: var(--blue); font-size: 12.5px; font-weight: 600; margin-bottom: 20px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+    h1 { margin: 0 auto 18px; max-width: 820px; font-size: clamp(32px, 5vw, 52px); line-height: 1.18; letter-spacing: -0.025em; font-weight: 800; }
+    .lead { margin: 0 auto 28px; max-width: 660px; font-size: 17px; color: var(--text-sec); }
+    .hero-cta { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .hero-meta { font-size: 12.5px; color: var(--text-muted); margin-bottom: 42px; }
+    .hero-mirrors {
+      display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap;
+      font-size: 13px; color: var(--text-sec); margin: -2px 0 12px;
+    }
+    .hero-mirrors a {
+      color: var(--blue); text-decoration: none;
+      border-bottom: 1px dashed color-mix(in srgb, var(--blue) 45%, transparent);
+      padding-bottom: 1px; transition: opacity 0.14s;
+    }
+    .hero-mirrors a:hover { opacity: 0.82; }
+    .hero-mirrors .sep { color: var(--text-muted); }
+
+    .mockup {
+      background: var(--card); border: 1px solid var(--border-strong);
+      border-radius: 20px; box-shadow: var(--shadow); overflow: hidden; text-align: left;
+    }
+    .mock-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; background: var(--bg-elev); border-bottom: 1px solid var(--border); }
+    .mock-dots { display: flex; gap: 7px; }
+    .mock-dots span { width: 10px; height: 10px; border-radius: 50%; background: rgba(148,160,181,0.3); }
+    .mock-tabs { display: flex; gap: 6px; }
+    .mock-tab { border: 1px solid transparent; background: transparent; color: var(--text-sec); font-size: 12.5px; font-weight: 600; padding: 5px 12px; border-radius: 8px; cursor: pointer; }
+    .mock-tab.active { background: var(--blue-soft); color: var(--blue); border-color: rgba(59,130,246,0.28); }
+    .mock-body { padding: 26px; }
+    .mock-line { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; font-size: 14px; line-height: 1.75; }
+    .mock-line del { background: var(--red-soft); color: var(--red); text-decoration: line-through; padding: 1px 4px; border-radius: 4px; }
+    .mock-line ins { background: var(--green-soft); color: var(--green); text-decoration: none; font-weight: 700; padding: 1px 4px; border-radius: 4px; }
+
+    section { padding: 60px 0; }
+    .sec-head { text-align: center; margin-bottom: 36px; }
+    .sec-head h2 { margin: 0 0 10px; font-size: 30px; letter-spacing: -0.02em; }
+    .sec-head p { margin: 0 auto; max-width: 580px; color: var(--text-sec); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 26px; }
+    .card h3 { margin: 0 0 8px; font-size: 18px; }
+    .card p { margin: 0; font-size: 14px; color: var(--text-sec); }
+
+    .price-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 28px; display: flex; flex-direction: column; }
+    .price-card.featured { border-color: rgba(59,130,246,0.5); box-shadow: 0 16px 40px rgba(59,130,246,0.12); }
+    .price { font-size: 40px; font-weight: 800; margin: 12px 0; line-height: 1.1; }
+    .price small { font-size: 14px; color: var(--text-muted); font-weight: 500; }
+    .price-list { list-style: none; padding: 0; margin: 12px 0 22px; flex: 1; }
+    .price-list li { padding: 6px 0; font-size: 13.5px; color: var(--text-sec); }
+
+    table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; }
+    th { background: var(--bg-elev); color: var(--text-muted); font-size: 13px; }
+    tr:last-child td { border-bottom: none; }
+
+    footer { border-top: 1px solid var(--border); padding: 28px 0; font-size: 13px; color: var(--text-muted); }
+    .foot-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    @media (max-width: 820px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <script>
+    // ======= 上线前只需替换这里的链接 =======
+    window.CHECKOUT_CONFIG = {
+      version: 'v1.0.0',
+      downloadWin: 'https://github.com/andy1234321-max/docpulse-releases/releases/download/v1.0.0/DocPulse-Setup-1.0.0.exe',
+      downloadWinZip: 'https://github.com/andy1234321-max/docpulse-releases/releases/download/v1.0.0/DocPulse-1.0.0-win-x64.zip',
+      downloadMac: 'https://github.com/andy1234321-max/docpulse-releases/releases/download/v1.0.0/DocPulse-1.0.0-arm64.dmg',
+      releasesPage: 'https://github.com/andy1234321-max/docpulse-releases/releases/latest',
+      downloadQuark: 'https://pan.quark.cn/s/7750f586b93d',
+      buyProCn: 'https://mbd.pub/',
+      buyProGlobal: 'https://lemonsqueezy.com/',
+      buyTeamCn: 'https://mbd.pub/',
+      buyTeamGlobal: 'https://lemonsqueezy.com/',
+    };
+  </script>
+
+  <header>
+    <div class="container nav">
+      <div class="brand">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="3.5" width="11" height="14" rx="2.2" stroke="#94A3B8" stroke-width="1.6"/>
+          <line x1="5.8" y1="8" x2="10.8" y2="8" stroke="#E63B2E" stroke-width="1.8" stroke-linecap="round"/>
+          <rect x="9.5" y="6.5" width="11.5" height="14.5" rx="2.3" fill="#0F172A" stroke="#F2F5F9" stroke-width="1.7"/>
+          <line x1="12.5" y1="11" x2="17.8" y2="11" stroke="#EF4444" stroke-width="1.7" stroke-linecap="round"/>
+          <line x1="12.5" y1="14.5" x2="18.2" y2="14.5" stroke="#22C55E" stroke-width="1.7" stroke-linecap="round"/>
+          <line x1="12.5" y1="17.8" x2="15.8" y2="17.8" stroke="#3B82F6" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <span>DocPulse <span style="color:var(--text-muted);font-weight:500;font-size:13px;">阅审</span></span>
+      </div>
+      <nav class="nav-links">
+        <a href="#features">核心能力</a>
+        <a href="#compare">方案对比</a>
+        <a href="#pricing">买断定价</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn btn-sm" id="themeBtn">浅/暗色</button>
+        <a class="btn btn-sm btn-primary" href="#pricing">获取买断版</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow"><span class="dot"></span> ANDY STUDIO · v1.0.0 正式发布</div>
+        <h1>3 秒抓出合同里悄悄改掉的数字与陷阱条款</h1>
+        <p class="lead">
+          纯本地逐字红线对比 Word / PDF / Excel 报价单，断网也能自动标红金额、账期、比例与否定词翻转；按需接入自带 DeepSeek Key，输出修订措辞与谈判话术。
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" id="dlWin" href="https://github.com/andy1234321-max/docpulse-releases/releases/download/v1.0.0/DocPulse-Setup-1.0.0.exe">下载 Windows 版 (v1.0.0)</a>
+          <a class="btn" id="dlMac" href="https://github.com/andy1234321-max/docpulse-releases/releases/download/v1.0.0/DocPulse-1.0.0-arm64.dmg">下载 macOS 版 (M 系列)</a>
+        </div>
+        <div class="hero-mirrors">
+          <a id="dlQuark" href="https://pan.quark.cn/s/7750f586b93d" target="_blank" rel="noopener">国内加速分流（夸克网盘 · 含 Win/Mac 全套）</a>
+          <span class="sep">·</span>
+          <a id="dlWinZip" href="https://github.com/andy1234321-max/docpulse-releases/releases/download/v1.0.0/DocPulse-1.0.0-win-x64.zip" target="_blank" rel="noopener">Windows 免安装便携版</a>
+          <span class="sep">·</span>
+          <a id="dlAll" href="https://github.com/andy1234321-max/docpulse-releases/releases/latest" target="_blank" rel="noopener">GitHub 全部版本</a>
+        </div>
+        <div class="hero-meta">内置 2 套经典合同示例永久免费 · 赠送 5 个真实审校任务免费试用 · 无需注册</div>
+
+        <div class="mockup">
+          <div class="mock-bar">
+            <div class="mock-dots"><span></span><span></span><span></span></div>
+            <div class="mock-tabs">
+              <button class="mock-tab active" data-tab="diff">双文档红线对比</button>
+              <button class="mock-tab" data-tab="radar">高危数值雷达</button>
+              <button class="mock-tab" data-tab="ai">AI 红线审校</button>
+            </div>
+            <div class="tabular" style="font-size:12px;color:var(--text-muted)">LOCAL · v1.0.0</div>
+          </div>
+          <div class="mock-body">
+            <div id="p-diff">
+              <div class="mock-line">第一条 本合同含税总价为 <del>¥380,000</del><ins>¥412,000</ins>，含 13% 增值税专用发票，<del>包含</del><ins>不含</ins>现场吊装与二次培训费用。</div>
+              <div class="mock-line">第二条 设备到货验收合格后 <del>30 天</del><ins>90 天</ins>内支付尾款；因设备缺陷造成停产损失，乙方<ins>不</ins>承担赔偿责任。</div>
+            </div>
+            <div id="p-radar" style="display:none;">
+              <div class="mock-line"><strong style="color:var(--red)">[金额变动]</strong> ¥380,000 → ¥412,000（总价悄悄上浮 ¥32,000）</div>
+              <div class="mock-line"><strong style="color:var(--red)">[账期/期限变动]</strong> 30天 → 90天（付款/交付周期拉长 3 倍）</div>
+              <div class="mock-line"><strong style="color:var(--red)">[责任词翻转]</strong> 承担赔偿责任 → 不承担赔偿责任</div>
+            </div>
+            <div id="p-ai" style="display:none;">
+              <div class="mock-line"><strong>综合风险评分：91 / 100（高危慎签）</strong><br/>建议修订：恢复总价 ¥380,000 与 30/60/10 付款节点，重大质量事故赔偿上限不得低于合同总价 100%。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="sec-head">
+          <h2>为每一个要签合同、核报价的普通职场人打造</h2>
+          <p>采购、销售、HR、创业者、以及租房/签 Offer 的打工人都能 3 分钟上手。</p>
+        </div>
+        <div class="grid-2">
+          <div class="card"><h3>断网可用的逐字红线对比</h3><p>拖入两份 Word / PDF / Excel / TXT，中文按字、数字/金额/型号按整体智能分词，绝不把整段涂红。</p></div>
+          <div class="card"><h3>高危数值与责任词雷达</h3><p>本地自动扫描金额、大写数字、百分比、账期天数、日期与「不/不得/免除/连带/仲裁」变动，点击警报秒跳正文。</p></div>
+          <div class="card"><h3>6 大立场视角 AI 审校</h3><p>自带 DeepSeek / 百炼 / OpenAI 或完全离线的本地 Ollama，站在采购、销售、打工人或租客立场输出修订措辞与谈判话术。</p></div>
+          <div class="card"><h3>专业报告一键导出</h3><p>直接生成排版干净的 Word（.docx）、PDF、独立网页和 Markdown 报告，方便邮件转发领导或留档复核。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="compare">
+      <div class="container">
+        <div class="sec-head"><h2>为什么比网页 AI 和付费 PDF 工具更靠谱</h2></div>
+        <table>
+          <thead><tr><th>对比维度</th><th style="color:var(--blue)">DocPulse 阅审（本地买断）</th><th>网页 AI / 付费 PDF 工具</th></tr></thead>
+          <tbody>
+            <tr><td>隐私安全</td><td>基础对比 100% 离线，绝不传云</td><td>涉密合同必须上传第三方服务器</td></tr>
+            <tr><td>费用模式</td><td>早鸟 ¥79 一次买断，无月费</td><td>¥200–¥600 / 年持续续费</td></tr>
+            <tr><td>数字防偷改</td><td>专用金额/账期/否定词雷达高亮</td><td>通用聊天容易漏看一两个数字</td></tr>
+            <tr><td>交付格式</td><td>直接导出带修订表的 Word / PDF</td><td>仅聊天框文字，需手动重新排版</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <div class="container">
+        <div class="sec-head"><h2>透明简单的买断定价</h2></div>
+        <div class="grid-3">
+          <div class="price-card">
+            <h3>免费试用版</h3>
+            <div class="price tabular">¥0</div>
+            <ul class="price-list">
+              <li>• 2 套经典合同示例永久免费</li>
+              <li>• 5 个真实对比/体检任务全功能试用</li>
+              <li>• 包含 Word / PDF 审校报告导出</li>
+            </ul>
+            <a class="btn" href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">立即免费下载</a>
+          </div>
+          <div class="price-card featured">
+            <h3>个人专业买断版</h3>
+            <div class="price tabular">¥79 <small>早鸟一次买断</small></div>
+            <ul class="price-list">
+              <li>• 不限文档数量与审校次数</li>
+              <li>• Win + macOS 通用，支持 2 台设备</li>
+              <li>• 含 v1.x 全系列免费更新</li>
+            </ul>
+            <a class="btn btn-primary" id="buyProCn" href="https://mbd.pub/" target="_blank" rel="noopener">国内购买（微信 / 支付宝）</a>
+          </div>
+          <div class="price-card">
+            <h3>团队 5 席位版</h3>
+            <div class="price tabular">¥399 <small>一次买断</small></div>
+            <ul class="price-list">
+              <li>• 5 位团队成员独立激活额度</li>
+              <li>• 适合采购 / 销售 / 行政小团队</li>
+              <li>• 优先邮件支持</li>
+            </ul>
+            <a class="btn" id="buyTeamCn" href="https://mbd.pub/" target="_blank" rel="noopener">购买团队 5 席位版</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot-row">
+      <div>© 2026 ANDY STUDIO · DocPulse 阅审. All rights reserved.</div>
+      <div><a href="legal.html">隐私政策 · 服务协议 · 免责声明</a></div>
+    </div>
+  </footer>
+
+  <script>
+    const cfg = window.CHECKOUT_CONFIG;
+    document.getElementById('dlWin').href = cfg.downloadWin;
+    document.getElementById('dlMac').href = cfg.downloadMac;
+    document.getElementById('dlQuark').href = cfg.downloadQuark;
+    document.getElementById('dlWinZip').href = cfg.downloadWinZip;
+    document.getElementById('dlAll').href = cfg.releasesPage;
+    document.getElementById('buyProCn').href = cfg.buyProCn;
+    document.getElementById('buyTeamCn').href = cfg.buyTeamCn;
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+    });
+    document.querySelectorAll('.mock-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mock-tab').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['diff', 'radar', 'ai'].forEach((k) => {
+          document.getElementById('p-' + k).style.display = btn.dataset.tab === k ? 'block' : 'none';
+        });
+      });
+    });
+  </script>
+</body>
+</html>
